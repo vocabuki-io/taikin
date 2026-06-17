@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>退勤登録</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+
+  *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0e1320;
+    --surface:  #18202f;
+    --border:   #2a3447;
+    --accent:   #2563eb;
+    --accent-h: #3b82f6;
+    --text:     #e7edf5;
+    --muted:    #7a8aa0;
+    --success:  #10b981;
+    --error:    #ef4444;
+  }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 55% 40% at 25% 15%, rgba(37,99,235,0.10) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 55% at 80% 85%, rgba(59,130,246,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 40px 34px 34px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.55);
+    position: relative;
+    z-index: 1;
+  }
+
+  .header { text-align: center; margin-bottom: 30px; }
+  h1 {
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .subtitle { font-size: 12px; color: var(--muted); letter-spacing: 0.03em; }
+
+  .clock-wrap {
+    background: rgba(37,99,235,0.07);
+    border: 1px solid rgba(37,99,235,0.18);
+    border-radius: 12px;
+    padding: 16px 20px;
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  #clock-date { font-size: 11px; color: var(--muted); margin-bottom: 5px; letter-spacing: 0.05em; }
+  #clock-time {
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--accent-h);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .select-wrap { position: relative; margin-bottom: 26px; }
+  select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 17px;
+    padding: 14px 44px 14px 16px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.2);
+  }
+  .select-wrap::after {
+    content: '';
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  button {
+    width: 100%;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 17px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: background 0.18s, transform 0.1s, box-shadow 0.18s;
+    box-shadow: 0 6px 24px rgba(37,99,235,0.38);
+  }
+  button:hover { background: var(--accent-h); box-shadow: 0 8px 30px rgba(37,99,235,0.5); }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 14px 44px rgba(0,0,0,0.55);
+    opacity: 0;
+    transition: opacity 0.25s, transform 0.25s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.success { border-color: var(--success); color: var(--success); }
+  #toast.error   { border-color: var(--error);   color: var(--error);   }
+
+  .footer { margin-top: 22px; text-align: center; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <h1>退勤登録</h1>
+    <p class="subtitle">氏名を選択して退勤を登録してください</p>
+  </div>
+
+  <div class="clock-wrap">
+    <div id="clock-date"></div>
+    <div id="clock-time">--:--:--</div>
+  </div>
+
+  <label for="name-select">氏名</label>
+  <div class="select-wrap">
+    <select id="name-select">
+      <option value="" disabled selected>選択してください</option>
+    </select>
+  </div>
+
+  <button id="btn" onclick="submitClockOut()">退勤する</button>
+
+  <div class="footer">登録後はこの画面を閉じてください</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  // ═══════════════════════════════════════════════
+  //  設定
+  // ═══════════════════════════════════════════════
+
+  // Worker のエンドポイント（固定。一度公開したら触らない）
+  const WORKER = "https://taikin.dragxonx3.workers.dev";
+
+  // 氏名 → IDm 対応（手動更新）
+  const ROSTER = [
+    { name: "ドラゴン",     idm: "011402143A198A17" },
+    { name: "木村 駆",      idm: "014093F7D637B660" },
+    { name: "大石 歩夢",    idm: "0139A12550F7E6F5" },
+    { name: "小川 優記奈",  idm: "013B26A1DE57E80C" },
+    { name: "我妻 壱星",    idm: "01399ED6B117E6F5" },
+  ];
+
+  // ═══════════════════════════════════════════════
+
+  // 名簿をプルダウンに展開
+  const sel = document.getElementById('name-select');
+  ROSTER.forEach(function(person) {
+    const opt = document.createElement('option');
+    opt.value = person.idm;
+    opt.textContent = person.name;
+    sel.appendChild(opt);
+  });
+
+  // 時計
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function localISO(d) {
+    // ローカル時刻の ISO 文字列（ソフト側 fromisoformat 対応）
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}` +
+           `T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function formatDate(d) {
+    const days = ['日','月','火','水','木','金','土'];
+    return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${days[d.getDay()]}）`;
+  }
+
+  function tick() {
+    const now = new Date();
+    document.getElementById('clock-time').textContent =
+      `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    document.getElementById('clock-date').textContent = formatDate(now);
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  // トースト
+  let toastTimer;
+  function showToast(msg, type) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'show ' + (type || '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { el.className = ''; }, 4000);
+  }
+
+  // 送信（Worker 経由）
+  async function submitClockOut() {
+    const idm  = sel.value;
+    const name = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '';
+    if (!idm) {
+      showToast('⚠ 氏名を選択してください', 'error');
+      return;
+    }
+
+    const now = new Date();
+    const ts  = localISO(now);
+
+    const btn = document.getElementById('btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>登録中…';
+
+    const url = WORKER.replace(/\/+$/, '') +
+                '/punch?idm=' + encodeURIComponent(idm) +
+                '&ts=' + encodeURIComponent(ts);
+
+    try {
+      const res = await fetch(url, { method: 'GET' });
+      const data = await res.json().catch(function(){ return {}; });
+
+      if (res.ok && data.status === 'ok') {
+        showToast('✅ 退勤を登録しました（' + name + '）', 'success');
+        sel.selectedIndex = 0;
+      } else if (res.status === 503) {
+        showToast('❌ 受付システムが起動していません', 'error');
+      } else {
+        showToast('❌ 登録失敗', 'error');
+      }
+    } catch (err) {
+      showToast('❌ 接続できませんでした', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '退勤する';
+    }
+  }
+</script>
+</body>
+</html>
